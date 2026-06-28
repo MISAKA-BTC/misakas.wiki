@@ -93,18 +93,25 @@ testnet-10 の初回同期（IBD）は、環境によって **7〜8時間級**�
 
 軽量 pruned node は **SPV / light client ではありません**。フル consensus 検証は行い、古い履歴を pruning し、archive / UTXO index / validator / 公開 RPC などの重い役割を切った **P2P 同期ソース用ノード**です。
 
-現行 `main` 系ビルドでは、通常ノードは `--archival` を付けなければ pruned 動作です。軽量 bootstrap として使う場合は、`--utxoindex` や wRPC を有効化せず、gRPC も切ります。
+`misakas/main` の `bd2157f` 以降では、8GB VPS 向けの起動 profile が復帰しています。これは consensus 変更ではなく、起動構成の guard です。sync-only profile は未指定の resource knobs だけを低メモリ向けに落とし、重い役割を誤って同時に有効化した場合は起動時に拒否します。
+
+| flag | 役割 |
+|---|---|
+| `--node-profile=bootstrap-pruned` | 常設 bootstrap 用。pruned consensus + P2P の同期ソース。 |
+| `--node-profile=recovery-sync` | 新規 VPS を単一 seed から追いつかせる一時 profile。`--connect` 必須。 |
+| `--vps-8gb` | 未指定の resource knobs を 8GB VPS 向け既定に落とす。 |
+| `--min-disk-free-percent=N` | DB open 前に data mount の空き容量を検査し、N% 未満なら起動拒否。 |
+
+8GB profile の既定値: `ram-scale=0.3`, `async-threads=2`, `outpeers=4`, `maxinpeers=32`, `rpcmaxclients=8`, `nogrpc`, disk free 15%。
+
+#### 常設 bootstrap-pruned
 
 ```bash
 ./target/release/kaspad --testnet \
+  --node-profile=bootstrap-pruned \
+  --vps-8gb \
   --appdir=/data/misaka-bootstrap-1 \
   --listen=0.0.0.0:26211 \
-  --ram-scale=0.3 \
-  --async-threads=2 \
-  --outpeers=4 \
-  --maxinpeers=32 \
-  --rpcmaxclients=8 \
-  --nogrpc \
   --disable-upnp \
   --addpeer=<bootstrap-peer-ip>:26211 \
   --perf-metrics --perf-metrics-interval-sec=60
@@ -112,41 +119,47 @@ testnet-10 の初回同期（IBD）は、環境によって **7〜8時間級**�
 
 固定 bootstrap mesh だけで運用するなら `--nodnsseed` を追加します。DNS seeder による自動発見も併用したい場合は `--nodnsseed` を付けません。
 
+#### 一時 recovery-sync
+
 新規 VPS を単一 seed から追いつかせる recovery-sync 用は `--connect` を使います。`--connect` 中はその peer だけに接続し、DNS seeding / peer discovery / inbound-outbound peer target が無効化されるため、同期クライアントであって同期ソースではありません。
 
 ```bash
 ./target/release/kaspad --testnet \
+  --node-profile=recovery-sync \
+  --vps-8gb \
   --appdir=/data/misaka-recovery-sync-1 \
   --connect=<seed-ip>:26211 \
-  --ram-scale=0.3 \
-  --async-threads=2 \
-  --outpeers=4 \
-  --maxinpeers=32 \
-  --rpcmaxclients=8 \
-  --nogrpc \
   --disable-upnp \
   --nodnsseed \
   --perf-metrics --perf-metrics-interval-sec=60
 ```
 
-`isSynced=true` まで追いついたら、recovery-sync を止め、`--connect` を外して bootstrap 用の `--addpeer` mesh に切り替えます。validator / wallet / explorer 用に使うノードではないので、この profile では **`--utxoindex`、`--rpclisten-borsh/json`、`--enable-validator`、`--archival`、`--evm-rpc-listen`、`--unsaferpc` を付けない**でください。
+`isSynced=true` まで追いついたら、recovery-sync を止め、`--connect` を外して bootstrap-pruned の `--addpeer` mesh に切り替えます。
 
-過去の `b145472` 系ビルドには `--node-profile=bootstrap-pruned` / `--node-profile=recovery-sync` / `--vps-8gb` / `--min-disk-free-percent` があり、上記の制約を起動時に自動適用・検査する実装がありました。手元の `kaspad --help | grep node-profile` で表示される対応ビルドだけ、次の短縮形が使えます。
+#### misaka CLI から起動する場合
 
 ```bash
-# permanent bootstrap
-./target/release/kaspad --testnet --node-profile=bootstrap-pruned --vps-8gb \
+# node start: kaspad に network/profile を注入して起動
+./target/release/misaka --network-id testnet-10 node start \
+  --node-profile recovery-sync \
+  --vps-8gb \
+  -- \
+  --appdir=/data/misaka-recovery-sync-1 \
+  --connect=<seed-ip>:26211
+
+# join: DNS seed の案内を出してから node start 相当で起動
+./target/release/misaka --network-id testnet-10 join \
+  --node-profile bootstrap-pruned \
+  --vps-8gb \
+  -- \
   --appdir=/data/misaka-bootstrap-1 \
   --listen=0.0.0.0:26211 \
   --addpeer=<bootstrap-peer-ip>:26211
-
-# one-shot recovery sync
-./target/release/kaspad --testnet --node-profile=recovery-sync --vps-8gb \
-  --appdir=/data/misaka-recovery-sync-1 \
-  --connect=<seed-ip>:26211
 ```
 
-`--node-profile` が `--help` に出ない現行ビルドでは、この短縮形は使えません。その場合は上の手動フラグ版を使ってください。
+sync-only profile では **`--archival`、`--utxoindex`、`--enable-validator`、`--evm-rpc-listen`、`--unsaferpc` は起動時に拒否**されます。validator / wallet / explorer / public RPC 用のノードは、この profile ではなく通常 profile で `--utxoindex` や RPC listener を有効化してください。
+
+既存 EVM DB の削減は `--node-profile` の役割ではありません。EVM state snapshot の削減・掃除は、従来通り `--evm-retire-206` / `--evm-prune-legacy-206` 系の node-local flag と組み合わせます。
 
 ### やらない方がよいこと
 
