@@ -159,7 +159,113 @@ testnet-10 の初回同期（IBD）は、環境によって **7〜8時間級**�
 
 sync-only profile では **`--archival`、`--utxoindex`、`--enable-validator`、`--evm-rpc-listen`、`--unsaferpc` は起動時に拒否**されます。validator / wallet / explorer / public RPC 用のノードは、この profile ではなく通常 profile で `--utxoindex` や RPC listener を有効化してください。
 
-既存 EVM DB の削減は `--node-profile` の役割ではありません。EVM state snapshot の削減・掃除は、従来通り `--evm-retire-206` / `--evm-prune-legacy-206` 系の node-local flag と組み合わせます。
+### EVM DB サイズ削減オプション（206 snapshot / flat backend）
+
+`--node-profile` は起動構成 guard であり、既存 EVM DB の削減そのものは行いません。EVM state snapshot の増加抑制・掃除は、`--features evm` で build した `kaspad` で `--evm-retire-206` / `--evm-prune-legacy-206` 系を使います。
+
+#### commit / 系統ごとの有無
+
+| 機能 | 目的 | main / v45 系 | `9c851e6` | `9c93213` |
+|---|---|---:|---:|---:|
+| pruning-point EVM snapshot IBD | pruned IBD 時に pruning point の EVM state を取り込む | あり | あり | あり |
+| overlay snapshot IBD | DNS / PoS overlay state を pruning point で取り込む | あり | あり | あり |
+| `--evm-history-mode` | EVM history retention の制御 | あり | あり | 見当たらない |
+| `--evm-shadow-state-backend` | flat backend へ shadow dual-write | あり | あり | 見当たらない |
+| `--evm-flat-authoritative` | 206 snapshot ではなく flat/reconstruct を seed に使う | あり | あり | 見当たらない |
+| `--evm-retire-206` | per-block 206 EVM state snapshot の保存を止める | あり | あり | 見当たらない |
+| `--evm-prune-legacy-206` | 既存 206 snapshot store を一括削除・compaction | あり | あり | 見当たらない |
+
+`9c93213` のように flag が無い binary では、DB サイズ削減の本命である 206 snapshot retirement / prune は使えません。main / v45 系、または少なくとも `9c851e6` 以降の該当 flag が入った build に揃えてください。
+
+#### まず binary に flag が入っているか確認
+
+```bash
+./target/release/kaspad --help | grep -E \
+  'evm-history-mode|evm-shadow-state-backend|evm-flat-authoritative|evm-retire-206|evm-prune-legacy-206'
+```
+
+何も出なければ、その binary には EVM DB 削減系 flag が入っていません。source から確認する場合:
+
+```bash
+grep -R "evm-retire-206" -n kaspad/src/args.rs consensus/src consensus/core
+grep -R "evm-prune-legacy-206" -n kaspad/src/args.rs consensus/src consensus/core
+grep -R "evm_shadow_state_backend" -n kaspad/src/args.rs consensus/src consensus/core
+```
+
+#### build 前提
+
+EVM-active な network で EVM state の import / verification / flat backend を使うには、`kaspad` を EVM feature 付きで build します。
+
+```bash
+# kaspad だけ確認する場合
+cargo build --release -p kaspad --features evm
+
+# node + 周辺ツールもまとめて build する場合
+cargo build --release \
+  -p kaspad \
+  -p kaspa-pq-miner \
+  -p kaspa-pq-validator \
+  -p kaspa-pq-signer \
+  -p misaka-cli \
+  --features kaspad/evm
+```
+
+#### 新規 DB で今後の 206 snapshot 増加を抑える
+
+```bash
+./target/release/kaspad \
+  --testnet \
+  --netsuffix=10 \
+  --utxoindex \
+  --rpclisten-borsh=default \
+  --evm-history-mode=recent \
+  --evm-shadow-state-backend \
+  --evm-flat-authoritative \
+  --evm-retire-206
+```
+
+- `--evm-retire-206` は default off です。`--help` に出るだけでは有効になりません。
+- `--evm-retire-206` は `--evm-flat-authoritative` と `--evm-shadow-state-backend` が揃っていないと有効化されません。
+- `--evm-history-mode=head` は pruning-point export / historical state RPC に必要な履歴を持たないため、通常は `recent` 推奨です。
+
+#### 既存 DB の legacy 206 snapshot を消す安全な 2段階手順
+
+`--evm-prune-legacy-206` は不可逆の bulk delete です。既存 DB で試す場合は、先に appdir を分けるかバックアップを取ってください。いきなり prune せず、まず flat backend を温めて head と一致させます。
+
+1回目: flat backend を shadow / authoritative / retire で温める。
+
+```bash
+./target/release/kaspad \
+  --testnet \
+  --netsuffix=10 \
+  --utxoindex \
+  --rpclisten-borsh=default \
+  --evm-history-mode=recent \
+  --evm-shadow-state-backend \
+  --evm-flat-authoritative \
+  --evm-retire-206
+```
+
+ログに divergence / halt が出ず、node が head まで追いついたことを確認します。その後、次回起動で legacy 206 を一括削除します。
+
+```bash
+./target/release/kaspad \
+  --testnet \
+  --netsuffix=10 \
+  --utxoindex \
+  --rpclisten-borsh=default \
+  --evm-history-mode=recent \
+  --evm-shadow-state-backend \
+  --evm-flat-authoritative \
+  --evm-retire-206 \
+  --evm-prune-legacy-206
+```
+
+#### 同期時間との関係
+
+pruning-point EVM snapshot IBD は「pruning point の EVM state を peer から受け取り、genesis から EVM state を再構築しない」ための仕組みです。P2P、UTXO set、headers / bodies、RocksDB I/O のコストをゼロにするものではないため、DB を消してからの同期が常に劇的に短くなるわけではありません。
+
+また、peer が pruning-point EVM state / overlay snapshot を serve できない場合、EVM-active network の pruned IBD は失敗します。同期が 7〜8時間級になる場合は、DB 削除を繰り返すより、まず binary の commit、`--features evm` の有無、peer、disk I/O、appdir 分離を確認してください。
 
 ### やらない方がよいこと
 
