@@ -8,7 +8,7 @@
 
 1. **[Quick Start](Quick-Start)** — ノード / マイナー / ウォレット / バリデーターの起動手順
 2. **[FAQ / トラブルシューティング](FAQ-Troubleshooting)** — よくあるエラーと対処
-3. **[運用メモ](Operations-Notes)** — メモリ調整・UTXO統合・推奨設定・ポート一覧
+3. **[運用メモ](Operations-Notes)** — メモリ調整・初回同期の時短・UTXO統合・推奨設定・ポート一覧
 
 ## 重要リンク
 

@@ -55,6 +55,60 @@ swap=8GB
 
 ---
 
+## 初回同期を少しでも早く・安定させる
+
+testnet-10 の初回同期（IBD）は、環境によって **7〜8時間級**かかることがあります。現状は「一発でスキップする高速同期コマンド」ではなく、メモリ不足・低速ディスク・弱いピア接続を避けて、止まらず同期させるのが最短ルートです。
+
+### まず使う起動例（SSD/NVMe・通常の VPS）
+
+```bash
+./target/release/kaspad --testnet --utxoindex \
+  --rpclisten-borsh=default \
+  --ram-scale=0.5 \
+  --addpeer=<current-peer-ip>:26211
+```
+
+- `<current-peer-ip>` は Discord 告知の現行ピア、または DNS seeder で見えるピアを使います。古い IP は入替で stale になるため固定メモとして残さないこと。
+- `--addpeer` は DNS seeder に加えて明示ピアを足します。`--connect` はそのピアだけに限定して DNS seeding / peer discovery を切るので、切り分け時以外は `--addpeer` 推奨。
+- 32GB 以下の環境では `--ram-scale=0.5`、16GB 以下では `--ram-scale=0.3` 目安。64GB 以上で余裕がある同期専用機なら `--ram-scale=1.0` 以上を試せます。
+- 同期が終わるまでは、できれば miner / validator / 重い RPC クライアントを止め、`kaspad` 単体に CPU と I/O を使わせます。
+
+### HDD / 遅いボリュームの場合
+
+```bash
+./target/release/kaspad --testnet --utxoindex \
+  --rpclisten-borsh=default \
+  --ram-scale=0.5 \
+  --rocksdb-preset=hdd \
+  --rocksdb-wal-dir=/mnt/fast-ssd/misaka-wal \
+  --rocksdb-cache-size=512 \
+  --addpeer=<current-peer-ip>:26211
+```
+
+- `--rocksdb-preset=hdd` は HDD 向け。SSD/NVMe では通常 preset のままでよいです。
+- `--rocksdb-wal-dir` は WAL だけ速い SSD/NVMe に逃がせる場合に有効です。ディレクトリは事前に作成し、十分な空き容量を確保してください。
+- `--rocksdb-cache-size` は HDD preset のキャッシュ指定です。メモリが厳しい場合は 128〜256、余裕があれば 512〜2048MB で調整します。
+
+### やらない方がよいこと
+
+- 通常同期で `--archival` を付けない。古いブロックデータを消さず、ディスク使用量と I/O が重くなります。
+- wallet / validator を使う予定があるなら `--utxoindex` を外さない。外すと UTXO 検索ができず、後段で詰まります。
+- 同じ network の datadir をむやみに削除しない。ネットワーク移行や DB 破損の切り分け以外では、同期を最初からやり直すだけです。
+- `--enable-unsynced-mining` は公開 testnet 同期の時短用ではありません。未同期で採掘すると fork 側に掘る危険があります。
+
+### 進捗確認
+
+```bash
+./target/release/kaspad --testnet --utxoindex \
+  --rpclisten-borsh=default \
+  --ram-scale=0.5 \
+  --perf-metrics --perf-metrics-interval-sec=30
+```
+
+`--perf-metrics` は速度改善そのものではなく、CPU / メモリ / disk I/O の詰まりを見るための診断用です。`searching for missing block bodies` が長く続く、peer が `0/8` 近い、swap が増え続ける場合は、明示ピア追加・RAM scale 調整・ディスク見直しを優先してください。
+
+---
+
 ## UTXO 肥大化（`large response` 警告）対策
 
 ### 症状
