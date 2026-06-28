@@ -89,6 +89,65 @@ testnet-10 の初回同期（IBD）は、環境によって **7〜8時間級**�
 - `--rocksdb-wal-dir` は WAL だけ速い SSD/NVMe に逃がせる場合に有効です。ディレクトリは事前に作成し、十分な空き容量を確保してください。
 - `--rocksdb-cache-size` は HDD preset のキャッシュ指定です。メモリが厳しい場合は 128〜256、余裕があれば 512〜2048MB で調整します。
 
+### 軽量 pruned node（sync-only / bootstrap 用）
+
+軽量 pruned node は **SPV / light client ではありません**。フル consensus 検証は行い、古い履歴を pruning し、archive / UTXO index / validator / 公開 RPC などの重い役割を切った **P2P 同期ソース用ノード**です。
+
+現行 `main` 系ビルドでは、通常ノードは `--archival` を付けなければ pruned 動作です。軽量 bootstrap として使う場合は、`--utxoindex` や wRPC を有効化せず、gRPC も切ります。
+
+```bash
+./target/release/kaspad --testnet \
+  --appdir=/data/misaka-bootstrap-1 \
+  --listen=0.0.0.0:26211 \
+  --ram-scale=0.3 \
+  --async-threads=2 \
+  --outpeers=4 \
+  --maxinpeers=32 \
+  --rpcmaxclients=8 \
+  --nogrpc \
+  --disable-upnp \
+  --addpeer=<bootstrap-peer-ip>:26211 \
+  --perf-metrics --perf-metrics-interval-sec=60
+```
+
+固定 bootstrap mesh だけで運用するなら `--nodnsseed` を追加します。DNS seeder による自動発見も併用したい場合は `--nodnsseed` を付けません。
+
+新規 VPS を単一 seed から追いつかせる recovery-sync 用は `--connect` を使います。`--connect` 中はその peer だけに接続し、DNS seeding / peer discovery / inbound-outbound peer target が無効化されるため、同期クライアントであって同期ソースではありません。
+
+```bash
+./target/release/kaspad --testnet \
+  --appdir=/data/misaka-recovery-sync-1 \
+  --connect=<seed-ip>:26211 \
+  --ram-scale=0.3 \
+  --async-threads=2 \
+  --outpeers=4 \
+  --maxinpeers=32 \
+  --rpcmaxclients=8 \
+  --nogrpc \
+  --disable-upnp \
+  --nodnsseed \
+  --perf-metrics --perf-metrics-interval-sec=60
+```
+
+`isSynced=true` まで追いついたら、recovery-sync を止め、`--connect` を外して bootstrap 用の `--addpeer` mesh に切り替えます。validator / wallet / explorer 用に使うノードではないので、この profile では **`--utxoindex`、`--rpclisten-borsh/json`、`--enable-validator`、`--archival`、`--evm-rpc-listen`、`--unsaferpc` を付けない**でください。
+
+過去の `b145472` 系ビルドには `--node-profile=bootstrap-pruned` / `--node-profile=recovery-sync` / `--vps-8gb` / `--min-disk-free-percent` があり、上記の制約を起動時に自動適用・検査する実装がありました。手元の `kaspad --help | grep node-profile` で表示される対応ビルドだけ、次の短縮形が使えます。
+
+```bash
+# permanent bootstrap
+./target/release/kaspad --testnet --node-profile=bootstrap-pruned --vps-8gb \
+  --appdir=/data/misaka-bootstrap-1 \
+  --listen=0.0.0.0:26211 \
+  --addpeer=<bootstrap-peer-ip>:26211
+
+# one-shot recovery sync
+./target/release/kaspad --testnet --node-profile=recovery-sync --vps-8gb \
+  --appdir=/data/misaka-recovery-sync-1 \
+  --connect=<seed-ip>:26211
+```
+
+`--node-profile` が `--help` に出ない現行ビルドでは、この短縮形は使えません。その場合は上の手動フラグ版を使ってください。
+
 ### やらない方がよいこと
 
 - 通常同期で `--archival` を付けない。古いブロックデータを消さず、ディスク使用量と I/O が重くなります。
