@@ -99,6 +99,24 @@ funding アドレスのチェーン先端が未採掘な状態。マイナーが
 
 ## EVM lane
 
+### EVM prune後もdatadirが10GB未満にならない
+
+`--evm-prune-legacy-206` が削除するのは、各ブロックで重複保存されていたlegacy `206` EVM state snapshotです。Kaspa consensusのheaders / DAG / pruning window、SST、`--utxoindex`、通常ログは対象外です。
+
+2026-07-23の実測では、consensus DBは約143GBから24GBへ減りましたが、残りの23.318GiBは主にnon-EVM consensus SSTでした。次のログが出ていればlegacy `206`の回収自体は成功しています。
+
+```text
+[C-01 S9b-prune] legacy 206 snapshot store reclaimed; space returned to the OS after compaction.
+```
+
+再起動後は次を確認できます。
+
+```text
+[C-01 S9b-prune] no legacy 206 snapshot rows present; nothing to reclaim.
+```
+
+node全体の残量を無理に10GBへ合わせるため、consensus SSTを手作業で削除しないでください。詳細は [EVM Pruned Node](EVM-Pruned-Node) を参照してください。
+
 ### deposit-claim が通らない / `deposit lock ... is absent/spent in the claim view`
 過去の retry / TOCTOU バグは claimfix で改善済み。最新版を使用。
 

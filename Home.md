@@ -8,7 +8,8 @@
 
 1. **[Quick Start](Quick-Start)** — ノード / マイナー / ウォレット / バリデーターの起動手順
 2. **[FAQ / トラブルシューティング](FAQ-Troubleshooting)** — よくあるエラーと対処
-3. **[運用メモ](Operations-Notes)** — メモリ調整・初回同期の時短・軽量 pruned node・EVM DB削減・UTXO統合・推奨設定・ポート一覧
+3. **[運用メモ](Operations-Notes)** — メモリ調整・初回同期の時短・軽量 pruned node・UTXO統合・推奨設定・ポート一覧
+4. **[EVM Pruned Node](EVM-Pruned-Node)** — 自動backfill、legacy 206回収、容量・メモリ実測、systemd設定
 
 ## 重要リンク
 
