@@ -21,7 +21,7 @@ ML-DSA-87 署名（約4.6KB）でトランザクションが大きく、必要�
 - 根本対策: マイナーの `--pay-address` を validator funding と**別アドレス**にする。
 
 ### 最低 bond はいくら？
-- **testnet-10: 10 TMSK**（`1,000,000,000` sompi）。
+- **testnet-21: 10 MSK**（`1,000,000,000` sompi）。
 - mainnet: 20,000,000 MSK。
 - （README quickstart の「20M」は testnet では古い記述。コード上の testnet 値は 10 TMSK）
 
@@ -132,9 +132,9 @@ node全体の残量を無理に10GBへ合わせるため、consensus SSTを手�
 ## P2P / ネットワーク
 
 ### `0/8 outgoing P2P connections` のまま繋がらない
-- ポート/ネットワーク不一致が多い。testnet-10 の P2P は **`26211`**。古い `26611` は devnet。
+- ポート/ネットワーク不一致が多い。testnet-21 の P2P は **`26531`**（t20 は 26521、t10 は 26211、devnet は 26611）。`--netsuffix=21` の付け忘れが最頻。
 - 古い appdir を削除し、最新（SHA3）ビルドで再起動。
-- DNS seeder で繋がらないときは現行ピアを `--addpeer=<ip>:26211` で明示指定（現行 IP は Discord 告知を参照）。
+- DNS seeder で繋がらないときは現行ピアを `--addpeer=<ip>:26531` で明示指定（現行 IP は Discord 告知を参照）。
 
 ### `kaspad` が OOM / WSL ごと落ちる / メモリ膨張
 → [運用メモ](Operations-Notes) の「メモリ調整」へ。`--ram-scale` と WSL メモリ増量で解決します。

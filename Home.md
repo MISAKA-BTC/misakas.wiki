@@ -21,19 +21,34 @@
 
 ## 現在のネットワーク
 
-- 稼働中: **testnet-10**（実験的）。faucet は無し → 自分で `kaspa-pq-miner` で採掘して使います。
+- 稼働中: **testnet-21**（`pcpb-palw`）。faucet は無し → 自分で `kaspa-pq-miner` / `misaminer` で採掘して使います。
+- **testnet-20 / testnet-200 / testnet-10 は廃止**です。seeder は testnet-21 のみを返します。旧網の datadir は再利用できません（別 genesis）。
 - mainnet パラメータは定義済みですが**未launch・本番非推奨**（`--mainnet` を本番期待で動かさないこと）。
 
-## 30秒サマリ（testnet-10）
+### 起動
+
+```bash
+./target/release/kaspad --testnet --netsuffix=21 --utxoindex
+```
+
+起動ログの `consensus params identity` が下表の値と一致すれば、ビルドは正しいネットワーク用です。**一致しなければ古いビルドです** — `git pull && cargo build --release` してください。
+
+## 30秒サマリ（testnet-21）
 
 | 項目 | 値 |
 |---|---|
 | ノードgRPC | `127.0.0.1:26210`（デフォルトON・loopback／マイナー用） |
 | ウォレット/バリデーター用 wRPC Borsh | `127.0.0.1:27210`（`--rpclisten-borsh` で**明示有効化が必要**） |
 | wRPC JSON | `127.0.0.1:28210`（`--rpclisten-json` で有効化） |
-| P2P | `26211` |
-| 最低 bond（testnet-10） | **10 TMSK** = `1,000,000,000` sompi |
-| 1 TMSK | `100,000,000` sompi |
+| P2P | **`26531`**（testnet-20 の 26521 から変更。suffix ごとに別ポートで、取り違えたノードは即座に握手失敗します） |
+| 最低 bond（testnet-21） | **10 MSK** = `1,000,000,000` sompi |
+| 1 MSK | `100,000,000` sompi |
 | ブロックレート | 10 BPS |
+| consensus params identity | `1c48963f…303ff` |
+| genesis hash | `bc068fa4…e63dc` |
+
+> RPC ポート（26210 / 27210 / 28210）は **testnet の suffix によらず共通**です。suffix ごとに変わるのは **P2P ポートだけ**で、これは別ネットのノード同士が延々と握手失敗するのを防ぐための意図的な設計です。
+
+> **stake を bond する方へ:** bond しただけで attestation を動かさないと、**ネットワーク全体の PALW（algo-4）レーンが止まります**。必ず [Beacon と Attestation](Beacon-and-Attestation) を読んでください。
 
 > **必ず最新ビルドを使ってください。** 同期クラッシュ・無限ループ・coinbase 不整合など、過去に報告された不具合の多くは既に修正済みで、古いバイナリのままだと再発します。`git pull && cargo build --release --features evm` で更新できます（EVM を使うなら `--features evm` 必須）。

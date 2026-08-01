@@ -1,4 +1,4 @@
-# Quick Start（testnet-10）
+# Quick Start（testnet-21）
 
 ノード → マイナー → ウォレット → バリデーターの順に起動する手順です。コマンド例の `<...>` は自分の値に置き換えてください。
 
@@ -10,28 +10,30 @@
 
 ---
 
-## 0. ポート早見表（testnet-10）
+## 0. ポート早見表（testnet-21）
 
 | 用途 | ポート | 備考 |
 |---|---|---|
 | gRPC | `26210` | デフォルトON（loopback）。**マイナー**が接続 |
 | wRPC Borsh | `27210` | **ウォレット・バリデーター**が接続。`--rpclisten-borsh` で有効化必須 |
 | wRPC JSON | `28210` | ブラウザ/JS クライアント用。`--rpclisten-json` で有効化 |
-| P2P | `26211` | ノード間通信。RPC とは別物 |
+| P2P | `26531` | ノード間通信。RPC とは別物。**testnet の suffix ごとに変わります**（t20 は 26521、t10 は 26211） |
 
 > mainnet は `26110/27110/28110`、devnet は `26610/27610/28610`。
-> **過去によくあった混乱**: 古い手順の `27610` は devnet のポートです。testnet-10 では **27210** を使います。
+> **過去によくあった混乱**: 古い手順の `27610` は devnet のポートです。testnet では **27210** を使います。
+> RPC ポート（26210/27210/28210）は testnet の suffix によらず共通で、suffix ごとに変わるのは **P2P だけ**です。
 
 ---
 
 ## 1. ノード（kaspad）
 
 ```bash
-./target/release/kaspad --testnet --utxoindex \
+./target/release/kaspad --testnet --netsuffix=21 --utxoindex \
   --rpclisten-borsh=default \
   --ram-scale=0.5
 ```
 
+- `--netsuffix=21` … **必須**。付け忘れると別ネット（testnet-10）を起動してしまい、seeder のピアと握手できません。
 - `--utxoindex` … ウォレット/バリデーターの UTXO 検索に**必須**。
 - `--rpclisten-borsh=default` … ウォレット/バリデーターが繋ぐ wRPC を有効化（`127.0.0.1:27210`）。これが無いと wallet が `Connection refused` / `httparse err` になります。
 - `--ram-scale` … メモリ調整。host RAM ≤32GB なら `0.5`、≤16GB なら `0.3` 推奨（[運用メモ](Operations-Notes) 参照）。
@@ -40,7 +42,7 @@
 **P2P が `0/8` のまま繋がらない場合**は明示ピア接続:
 
 ```bash
-  --addpeer=<peer-ip>:26211
+  --addpeer=<peer-ip>:26531
 ```
 
 > ピア IP は Discord で告知される現行ノードを使ってください（過去の IP は wedge / 入替で stale になります）。DNS seeder 経由（`--testnet` のみ）でも繋がりますが、seeder が遅延していると live block が来ないことがあります。
@@ -51,7 +53,7 @@
 
 ```bash
 ./target/release/kaspa-pq-miner --rpc 127.0.0.1:26210 \
-  --network-id testnet-10 \
+  --network-id testnet-21 \
   --blocks 0 \
   --min-block-interval-ms 1000 \
   --pay-address <misakatest:...>
@@ -66,7 +68,7 @@
 
 ```bash
 nohup taskset -c 0,1 ./target/release/kaspa-pq-miner --rpc 127.0.0.1:26210 \
-  --network-id testnet-10 --min-block-interval-ms 1000 \
+  --network-id testnet-21 --min-block-interval-ms 1000 \
   --pay-address <misakatest:...> > miner.log 2>&1 &
 ```
 
@@ -107,7 +109,7 @@ kaspa-wallet
 
 ## 4. バリデーター（kaspa-pq-validator）
 
-最低 bond は **testnet-10 = 10 TMSK**（`1,000,000,000` sompi）。手順:
+最低 bond は **testnet-21 = 10 MSK**（`1,000,000,000` sompi）。手順:
 
 ```bash
 # 1) 鍵生成（funding アドレスが表示される）。keygen だけ短い network 名
@@ -118,13 +120,13 @@ kaspa-pq-validator keygen --out val.seed --network testnet
 
 # 3) bond（資金ロック）。--fee は省略して mass ベース自動計算が確実
 kaspa-pq-validator bond --node-rpc 127.0.0.1:27210 --validator-key val.seed \
-  --amount 1000000000 --network testnet-10
+  --amount 1000000000 --network testnet-21
 #   → 成功すると run 用の <txid>:0 が表示される
 
 # 4) 常駐起動（bond が active な間、毎エポック attest）
 kaspa-pq-validator run --node-rpc 127.0.0.1:27210 --validator-key val.seed \
   --stake-bond <txid>:0 --signed-epoch-db val.state \
-  --network testnet-10 --attest-poll-secs 1
+  --network testnet-21 --attest-poll-secs 1
 ```
 
 ポイント:
@@ -139,4 +141,6 @@ kaspa-pq-validator run --node-rpc 127.0.0.1:27210 --validator-key val.seed \
 - `run` が `submitted attestation shard for epoch N` を流し始めれば正常稼働。
 - 確認: `kaspa-pq-validator status` / エクスプローラの DNS Finality ページ。単一バリデーターでも work-depth + stake-depth の二次元確認のため `dnsConfirmed: true` まで ~10 エポックほどかかります。
 
-> ⚠️ README の validator quickstart は現在「20,000,000 MSK」と書かれていますが、**testnet-10 のコード上の最低 bond は 10 TMSK** です（`consensus/core/src/config/params.rs`）。Wiki 側の 10 TMSK が正です。
+> ⚠️ README の validator quickstart に「20,000,000 MSK」とある場合、それは mainnet 想定の値です。**testnet-21 のコード上の最低 bond は 10 MSK** です（`consensus/core/src/config/params.rs` の `COMPUTE_REGISTRY_DNS_PARAMS`）。
+>
+> ⚠️ **bond したら attestation も必ず動かしてください。** 動かさない stake はネットワーク全体の PALW レーンを止めます → [Beacon と Attestation](Beacon-and-Attestation)
