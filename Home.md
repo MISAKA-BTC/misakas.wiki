@@ -11,6 +11,7 @@
 3. **[運用メモ](Operations-Notes)** — メモリ調整・初回同期の時短・軽量 pruned node・UTXO統合・推奨設定・ポート一覧
 4. **[EVM Pruned Node](EVM-Pruned-Node)** — 自動backfill、legacy 206回収、容量・メモリ実測、systemd設定
 5. **[Beacon と Attestation](Beacon-and-Attestation)** — **stake を bond する人は必読**。attest しない bond は PALW レーンをネットワークごと止めます
+6. **[PALW はあなたの入力と出力をどこまで見るか](Privacy-What-PALW-Sees)** — **PALW に推論を通す人は必読**。チェーンには載りませんが、検証モードではレプリカ提供者に渡ります
 
 ## 重要リンク
 
