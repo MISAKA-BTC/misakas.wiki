@@ -12,6 +12,7 @@
 4. **[EVM Pruned Node](EVM-Pruned-Node)** — 自動backfill、legacy 206回収、容量・メモリ実測、systemd設定
 5. **[Beacon と Attestation](Beacon-and-Attestation)** — **stake を bond する人は必読**。attest しない bond は PALW レーンをネットワークごと止めます
 6. **[PALW はあなたの入力と出力をどこまで見るか](Privacy-What-PALW-Sees)** — **PALW に推論を通す人は必読**。チェーンには載りませんが、検証モードではレプリカ提供者に渡ります
+7. **[PALW 参加手順（日本語）](PALW-Participation-JA)** — LLM 側の参加手順。今できることと、まだできないこと
 
 ## 重要リンク
 
