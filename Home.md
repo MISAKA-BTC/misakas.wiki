@@ -13,6 +13,7 @@
 5. **[Beacon と Attestation](Beacon-and-Attestation)** — **stake を bond する人は必読**。attest しない bond は PALW レーンをネットワークごと止めます
 6. **[PALW はあなたの入力と出力をどこまで見るか](Privacy-What-PALW-Sees)** — **PALW に推論を通す人は必読**。チェーンには載りませんが、検証モードではレプリカ提供者に渡ります
 7. **[PALW 参加手順（日本語）](PALW-Participation-JA)** — LLM 側の参加手順。今できることと、まだできないこと
+8. **[モデルを追加する（日本語）](Adding-a-Model-JA)** — **自分のモデルを PALW クラスにしたい人向け**。整数ランタイム化 → クラス化（PR）→ HF 配布 → オンチェーン登録 → share の育て方
 
 ## 重要リンク
 
