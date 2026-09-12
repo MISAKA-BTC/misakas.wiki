@@ -1,5 +1,9 @@
 # Quick Start（testnet-21）
 
+> **履歴資料:** current `main` の PALW Testnet-11 Relaunch 5f へ参加する場合は
+> [Testnet-11 Operator UI（ADR-0122）](Testnet-11-Operator-UI-JA) を使用してください。
+> このページのtestnet-21ポート・マイナー・Bond手順をtestnet-11へ流用しないでください。
+
 ノード → マイナー → ウォレット → バリデーターの順に起動する手順です。コマンド例の `<...>` は自分の値に置き換えてください。
 
 > 前提: 最新ソースをビルド済み。EVM を使うなら `--features evm` 付きでビルド。

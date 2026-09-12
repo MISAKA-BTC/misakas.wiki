@@ -14,6 +14,7 @@
 6. **[PALW はあなたの入力と出力をどこまで見るか](Privacy-What-PALW-Sees)** — **PALW に推論を通す人は必読**。チェーンには載りませんが、検証モードではレプリカ提供者に渡ります
 7. **[PALW 参加手順（日本語）](PALW-Participation-JA)** — LLM 側の参加手順。今できることと、まだできないこと
 8. **[モデルを追加する（日本語）](Adding-a-Model-JA)** — **自分のモデルを PALW クラスにしたい人向け**。整数ランタイム化 → クラス化（PR）→ HF 配布 → オンチェーン登録 → share の育て方
+9. **[Testnet-11 Operator UI（日本語）](Testnet-11-Operator-UI-JA)** — ADR-0122 のセットアップウィザード、Bond確認、Floor採掘、`127.0.0.1:8791` の画面
 
 ## 重要リンク
 
@@ -22,7 +23,12 @@
 - エクスプローラ: https://misakascan.com
 - Validator runbook: [docs/validator-runbook.md](https://github.com/MISAKA-BTC/misakas/blob/main/docs/validator-runbook.md)
 
-## 現在のネットワーク
+## 現在のPALWテストネット
+
+- **Testnet-11 Relaunch 5f** の採掘・Bond・Operator UI は [専用ページ](Testnet-11-Operator-UI-JA) を参照してください。
+- このWikiの旧 `testnet-21` ページは履歴資料です。current `main` の PALW 運用コマンドへ混ぜないでください。
+
+## 旧ネットワーク資料（testnet-21）
 
 - 稼働中: **testnet-21**（`pcpb-palw`）。faucet は無し → 自分で `kaspa-pq-miner` / `misaminer` で採掘して使います。
 - **testnet-20 / testnet-200 / testnet-10 は廃止**です。seeder は testnet-21 のみを返します。旧網の datadir は再利用できません（別 genesis）。
