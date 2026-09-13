@@ -1,279 +1,84 @@
-# 運用メモ
+# Operations Notes — Testnet-11
 
-長時間・本番寄りで動かすときの実地ノウハウ。テスター各位の検証データを集約しています。
+## Network and ports
 
----
-
-## 推奨スペック
-
-- 目安: Contabo 基準で **VPS 20 → 30 相当**へ引き上げ（RAM が効く）。
-- RAM 12GB 前後だと `--ram-scale` 必須。32GB あると余裕。
-- ディスク: testnet-10 の datadir は 20GB+ に育ちます（SSD 推奨）。
-
----
-
-## メモリ調整（最重要）
-
-`kaspad` は `--utxoindex` 込みでメモリが膨らみます。デフォルト（`--ram-scale=1.0`）放置だと OOM / WSL ごと停止 / 同期ループの原因になります。
-
-### kaspad 起動オプション
-
-| host RAM | 推奨 |
+| 用途 | 値 |
 |---|---|
-| ≤ 16GB | `--ram-scale=0.3` |
-| ≤ 32GB | `--ram-scale=0.5` |
+| network | `testnet-11` |
+| node flag | `--testnet --netsuffix=11` |
+| P2P | `26311` |
+| gRPC | `127.0.0.1:26210` |
+| wRPC Borsh | `127.0.0.1:27210` |
+| wRPC JSON | `127.0.0.1:28210` |
+| dashboard | `127.0.0.1:8791` |
 
-追加で効くオプション:
-```bash
---ram-scale=0.5 \
---rocksdb-cache-size=128 \
---outpeers=4 \
---maxinpeers=16
-```
+RPC は原則 loopback のままにし、遠隔操作は SSH tunnel で行います。
 
-### 実測（テスター報告・WSL2 32GB、kaspad+miner+validator）
-
-| 設定 | RSS plateau | VmPeak(worst) | OOM |
-|---|---|---|---|
-| default | ~22 GB | ~58 GB | 2回 |
-| `--ram-scale=0.5` | 14–15 GB | ~33 GB | なし |
-| `+ UTXO統合` | ~9.9 GB | ~33 GB | なし |
-
-### WSL2 を使う場合
-
-`searching for missing block bodies` → IBD 再開ループ、サイト名前解決が不安定、突然 WSL が落ちる、等は **swap 100% のメモリ枯渇**が原因のことが多いです。
-
-`%UserProfile%\.wslconfig`:
-```ini
-[wsl2]
-memory=24GB
-swap=8GB
-```
-＋ kaspad に `--ram-scale=0.5`。これで IBD ループ・OOM がほぼ解消します。
-
-> Windows 側の DNS が不安定になる事象には、WSL の `/etc/resolv.conf` を `1.1.1.1` / `8.8.8.8` 固定が効いたとの報告あり。
-
----
-
-## 初回同期を少しでも早く・安定させる
-
-testnet-10 の初回同期（IBD）は、環境によって **7〜8時間級**かかることがあります。現状は「一発でスキップする高速同期コマンド」ではなく、メモリ不足・低速ディスク・弱いピア接続を避けて、止まらず同期させるのが最短ルートです。
-
-### まず使う起動例（SSD/NVMe・通常の VPS）
+## Minimal node
 
 ```bash
-./target/release/kaspad --testnet --utxoindex \
+kaspad --testnet --netsuffix=11 --utxoindex \
   --rpclisten-borsh=default \
-  --ram-scale=0.5 \
-  --addpeer=<current-peer-ip>:26211
+  --addpeer=169.58.39.220:26311
 ```
 
-- `<current-peer-ip>` は Discord 告知の現行ピア、または DNS seeder で見えるピアを使います。古い IP は入替で stale になるため固定メモとして残さないこと。
-- `--addpeer` は DNS seeder に加えて明示ピアを足します。`--connect` はそのピアだけに限定して DNS seeding / peer discovery を切るので、切り分け時以外は `--addpeer` 推奨。
-- 32GB 以下の環境では `--ram-scale=0.5`、16GB 以下では `--ram-scale=0.3` 目安。64GB 以上で余裕がある同期専用機なら `--ram-scale=1.0` 以上を試せます。
-- 同期が終わるまでは、できれば miner / validator / 重い RPC クライアントを止め、`kaspad` 単体に CPU と I/O を使わせます。
+同期・監視だけの node は model artifact、producer key、Bond を必要としません。
 
-### HDD / 遅いボリュームの場合
+## Updating
+
+1. `git pull --ff-only` と release build を行う。
+2. 新旧 binary の SHA-256 を記録する。
+3. node を停止して旧 binary を明示名でバックアップする。
+4. binary を交換し、同じ appdir で再起動する。
+5. fingerprint、fence schedule、peer、sync、service status を確認する。
+
+現行 fingerprint:
+
+```text
+ae1d61628da50c7becea62f0a8f08c8654d190c60b2e104df0010b121ba4d3d8
+```
+
+過去 relaunch の datadir は genesis が異なるため流用できません。単なる binary 更新では current 5f appdir を保持します。
+
+## Service health
 
 ```bash
-./target/release/kaspad --testnet --utxoindex \
-  --rpclisten-borsh=default \
-  --ram-scale=0.5 \
-  --rocksdb-preset=hdd \
-  --rocksdb-wal-dir=/mnt/fast-ssd/misaka-wal \
-  --rocksdb-cache-size=512 \
-  --addpeer=<current-peer-ip>:26211
+systemctl is-active <service>
+systemctl --failed
+journalctl -u <service> -n 100 --no-pager
+misaka --network testnet-11 doctor
+misaka --network testnet-11 mining status
 ```
 
-- `--rocksdb-preset=hdd` は HDD 向け。SSD/NVMe では通常 preset のままでよいです。
-- `--rocksdb-wal-dir` は WAL だけ速い SSD/NVMe に逃がせる場合に有効です。ディレクトリは事前に作成し、十分な空き容量を確保してください。
-- `--rocksdb-cache-size` は HDD preset のキャッシュ指定です。メモリが厳しい場合は 128〜256、余裕があれば 512〜2048MB で調整します。
+ログでは panic だけでなく、fingerprint mismatch、fork-id mismatch、Bond exposure full、fee UTXO、artifact mismatch を確認します。
 
-### 軽量 pruned node（sync-only / bootstrap 用）
+## Resource profiles
 
-軽量 pruned node は **SPV / light client ではありません**。フル consensus 検証は行い、古い履歴を pruning し、archive / UTXO index / validator / 公開 RPC などの重い役割を切った **P2P 同期ソース用ノード**です。
+`kaspad --help` の `--node-profile` が現行の入口です。
 
-`misakas/main` の `bd2157f` 以降では、8GB VPS 向けの起動 profile が復帰しています。これは consensus 変更ではなく、起動構成の guard です。sync-only profile は未指定の resource knobs だけを低メモリ向けに落とし、重い役割を誤って同時に有効化した場合は起動時に拒否します。
+- `full`
+- `bootstrap-pruned`
+- `recovery-sync`
+- `validator`
+- `archive`
+- `public-rpc`
 
-| flag | 役割 |
-|---|---|
-| `--node-profile=bootstrap-pruned` | 常設 bootstrap 用。pruned consensus + P2P の同期ソース。 |
-| `--node-profile=recovery-sync` | 新規 VPS を単一 seed から追いつかせる一時 profile。`--connect` 必須。 |
-| `--vps-8gb` | 未指定の resource knobs を 8GB VPS 向け既定に落とす。 |
-| `--min-disk-free-percent=N` | DB open 前に data mount の空き容量を検査し、N% 未満なら起動拒否。 |
+profile の拒否条件を手動フラグで回避しないでください。モデルクラス producer は artifact 自体の RAM・disk・実行時間も必要です。Floor はモデル download 不要です。
 
-8GB profile の既定値: `ram-scale=0.3`, `async-threads=2`, `outpeers=4`, `maxinpeers=32`, `rpcmaxclients=8`, `nogrpc`, disk free 15%。
+## Keys and state
 
-#### 常設 bootstrap-pruned
+- producer seed、validator seed、`signed-epoch-db` をバックアップする。
+- secret seed を CLI 引数やログに貼らない。
+- 同じ validator seed を二重起動しない。
+- `~/.misaka/mining.toml` と appdir の役割を混同しない。
+- Bond outpoint、fee outpoint、class artifact hash を記録する。
+
+## Graceful maintenance
+
+producer を止める前に:
 
 ```bash
-./target/release/kaspad --testnet \
-  --node-profile=bootstrap-pruned \
-  --vps-8gb \
-  --appdir=/data/misaka-bootstrap-1 \
-  --listen=0.0.0.0:26211 \
-  --disable-upnp \
-  --addpeer=<bootstrap-peer-ip>:26211 \
-  --perf-metrics --perf-metrics-interval-sec=60
+misaka --network testnet-11 mining stop --drain
 ```
 
-固定 bootstrap mesh だけで運用するなら `--nodnsseed` を追加します。DNS seeder による自動発見も併用したい場合は `--nodnsseed` を付けません。
-
-#### 一時 recovery-sync
-
-新規 VPS を単一 seed から追いつかせる recovery-sync 用は `--connect` を使います。`--connect` 中はその peer だけに接続し、DNS seeding / peer discovery / inbound-outbound peer target が無効化されるため、同期クライアントであって同期ソースではありません。
-
-```bash
-./target/release/kaspad --testnet \
-  --node-profile=recovery-sync \
-  --vps-8gb \
-  --appdir=/data/misaka-recovery-sync-1 \
-  --connect=<seed-ip>:26211 \
-  --disable-upnp \
-  --nodnsseed \
-  --perf-metrics --perf-metrics-interval-sec=60
-```
-
-`isSynced=true` まで追いついたら、recovery-sync を止め、`--connect` を外して bootstrap-pruned の `--addpeer` mesh に切り替えます。
-
-#### misaka CLI から起動する場合
-
-```bash
-# node start: kaspad に network/profile を注入して起動
-./target/release/misaka --network-id testnet-10 node start \
-  --node-profile recovery-sync \
-  --vps-8gb \
-  -- \
-  --appdir=/data/misaka-recovery-sync-1 \
-  --connect=<seed-ip>:26211
-
-# join: DNS seed の案内を出してから node start 相当で起動
-./target/release/misaka --network-id testnet-10 join \
-  --node-profile bootstrap-pruned \
-  --vps-8gb \
-  -- \
-  --appdir=/data/misaka-bootstrap-1 \
-  --listen=0.0.0.0:26211 \
-  --addpeer=<bootstrap-peer-ip>:26211
-```
-
-sync-only profile では **`--archival`、`--utxoindex`、`--enable-validator`、`--evm-rpc-listen`、`--unsaferpc` は起動時に拒否**されます。validator / wallet / explorer / public RPC 用のノードは、この profile ではなく通常 profile で `--utxoindex` や RPC listener を有効化してください。
-
-### EVM DB サイズ削減（自動backfill / legacy 206 prune）
-
-`misakas/main` の `09ceeb3` 以降では、既存のper-block EVM state snapshotを起動時に自動backfillし、flat state rootを検証してからlegacy `206`を一括回収できます。以前必要だった「1回目でflat backendを温め、2回目にpruneする」手順は不要です。
-
-```bash
-cargo build --release -p kaspad --features evm
-
-./target/release/kaspad --testnet --utxoindex \
-  --rpclisten-borsh=default \
-  --evm-history-mode=recent \
-  --evm-shadow-state-backend \
-  --evm-flat-authoritative \
-  --evm-retire-206 \
-  --evm-prune-legacy-206
-```
-
-- 全legacy snapshotをストリーミング走査し、bytecodeをprefix `222`へ救出します。
-- 現headをflat state prefix `234`へseedし、committed state rootと一致した場合だけ`206`を削除・compactします。
-- 検証失敗時は`keeping 206`として削除を拒否します。
-- 実測ではconsensus DBが約143GBから24GBへ減少しましたが、non-EVM consensus SSTが23.318GiB残り、node全体は約26GBでした。EVM pruningはnode全体10GB未満を保証しません。
-- 初回移行では一時的に大きなRAMとI/Oを使います。実測peakは約15GBでした。
-
-バックアップ、ログ確認、systemd設定、実測値、移行後のflag整理は **[EVM Pruned Node](EVM-Pruned-Node)** を参照してください。
-
-### やらない方がよいこと
-
-- 通常同期で `--archival` を付けない。古いブロックデータを消さず、ディスク使用量と I/O が重くなります。
-- wallet / validator を使う予定があるなら `--utxoindex` を外さない。外すと UTXO 検索ができず、後段で詰まります。
-- 同じ network の datadir をむやみに削除しない。ネットワーク移行や DB 破損の切り分け以外では、同期を最初からやり直すだけです。
-- `--enable-unsynced-mining` は公開 testnet 同期の時短用ではありません。未同期で採掘すると fork 側に掘る危険があります。
-
-### 進捗確認
-
-```bash
-./target/release/kaspad --testnet --utxoindex \
-  --rpclisten-borsh=default \
-  --ram-scale=0.5 \
-  --perf-metrics --perf-metrics-interval-sec=30
-```
-
-`--perf-metrics` は速度改善そのものではなく、CPU / メモリ / disk I/O の詰まりを見るための診断用です。`searching for missing block bodies` が長く続く、peer が `0/8` 近い、swap が増え続ける場合は、明示ピア追加・RAM scale 調整・ディスク見直しを優先してください。
-
----
-
-## UTXO 肥大化（`large response` 警告）対策
-
-### 症状
-バリデーター稼働中に毎分:
-```
-get_utxos_by_addresses: large response — 6xx,xxx UTXOs ~125 MiB
-```
-原因: マイナーの `--pay-address` を validator funding と同じにしていると、coinbase 報酬が細切れ UTXO として funding に蓄積（数十万〜70万 UTXO）。バリデーターの attest ループが毎エポック全 UTXO を取得するため、巨大レスポンスになります。
-
-### 根本対策（推奨）
-- **マイナーの `--pay-address` を validator funding とは別アドレスにする。** これで funding に coinbase が溜まらず、定期統合も不要。
-- 最新版（UTXO ページング対応ビルド）では `large response` 警告自体が出なくなります。まず最新化。
-
-### 既に溜まってしまった場合: UTXO 統合
-```bash
-./misaka wallet consolidate --key-file <seed> --max-inputs 15 --yes
-```
-- `--max-inputs` は **15 推奨**。20（デフォルト）だと block mass cap で reject されることがあります。
-- mempool 1GB cap のため 1 round で約 4,700 tx まで。drain を待って再実行（round ループ）。
-- 実績: 675,267 UTXO → 60 UTXO（約4時間 / 9 round、累計 fee は残高の ~0.034%）。完了後にバリデーター再起動で警告ゼロ。
-
----
-
-## マイニングの安定運用
-
-- **`--min-block-interval-ms`**: CPU が速いマシンは **500〜1000** 推奨。低すぎると自ノードのブロック生成が伝播を上回り GHOSTDAG split-brain（mergeset 増・自ブロック red 化・orphan 増・最悪 reorg）。CPU 制限環境では実質 no-op。
-- **CPU 100% でフリーズする**: `taskset -c 0,1`（使用コアを 0,1 に制限）。1コアなら `taskset -c 0`。VPS は全コア 100% で凍結リスクのある契約もあるので注意。
-- **pay-address はバリデーター funding と分ける**（上記の UTXO 対策）。
-
----
-
-## バリデーターの state ファイル（`--signed-epoch-db`）
-
-equivocation（二重署名）防止 DB。スラッシュ事故を避けるための鉄則:
-
-- **バックアップ必須**（壊れる/消えると再 attest に支障）。
-- **同一 seed を2ホストで同時に走らせない**（= 二重署名 = スラッシュ対象）。
-- **ネットワークごとに新規ファイル**（使い回すと epoch 番号の重なりで anti-equivocation ガードに弾かれる）。
-
----
-
-## ポート一覧（再掲）
-
-| ネット | gRPC | wRPC Borsh | wRPC JSON | P2P |
-|---|---|---|---|---|
-| testnet-10 | 26210 | 27210 | 28210 | 26211 |
-| mainnet | 26110 | 27110 | 28110 | 26111 |
-| devnet | 26610 | 27610 | 28610 | 26611 |
-
-- gRPC はデフォルトON（loopback）。wRPC は `--rpclisten-borsh` / `--rpclisten-json` で**明示有効化が必要**。
-- ウォレット・バリデーター = wRPC Borsh、マイナー = gRPC。
-
----
-
-## ピア接続
-
-- 通常は `--testnet` だけで DNS seeder（seeder1/seeder2.misakascan.com）経由で繋がります。
-- seeder 遅延時や `0/8` の時は現行ピアを `--addpeer=<ip>:26211` で明示。**現行 IP は Discord 告知を参照**（過去 IP は wedge/入替で stale になります）。
-- ネットワーク移行直後は古い appdir を削除し、最新ビルドで再起動。
-
----
-
-## トラブル時に集める情報（報告テンプレ）
-
-不具合報告がスムーズに進むよう、以下を添えると再現しやすいです:
-
-- バイナリの commit / リリースタグ、`--features evm` の有無
-- ネットワーク（testnet-10 等）、起動オプション全文
-- 症状の前後ログ（panic/WARN/ERROR 抜粋）
-- `kaspad` の RSS、datadir サイズ、host RAM、WSL か否か
-- ウォレット/バリデーターなら接続ポートと残高/UTXO 数
-# 現行環境に関する注意
-
-以下は旧ネットワークの運用記録です。Testnet-11 Relaunch 5f の起動・Bond・採掘には使用せず、[Testnet-11 Operator UI](Testnet-11-Operator-UI-JA) を参照してください。
+panel または court の責務がある場合、drain 完了まで待ってから service を停止します。

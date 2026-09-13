@@ -1,28 +1,50 @@
-# misakas Wiki（現行: Testnet-11 Relaunch 5f）
+# misakas Wiki
 
-**misakas** は post-quantum（ML-DSA-87, PQ-only）な Kaspa フォークです。本 Wiki は **運用者・テスター向けの How-to / FAQ / 運用メモ**です。気軽に編集してください。
+この Wiki は **current `main` / Testnet-11 Relaunch 5f** の利用者向けガイドです。2026-09-13 に、CLI の `--help`、Testnet-11 パラメータ、現行 runbook と照合しました。
 
-> 設計・仕様の「正典」はリポジトリ内の [`docs/`](https://github.com/MISAKA-BTC/misakas/tree/main/docs)（ADR・spec・runbook）と [README](https://github.com/MISAKA-BTC/misakas/blob/main/README.md) です。Wiki はそこを補う実地メモという位置づけで、矛盾したら README / docs / `--help` を正としてください。
+仕様の正本は [MISAKA-BTC/misakas](https://github.com/MISAKA-BTC/misakas) のコード、[docs](https://github.com/MISAKA-BTC/misakas/tree/main/docs)、各バイナリの `--help` です。
 
-## はじめての方へ（current main）
+## まず読むページ
 
-1. **[Testnet-11 Operator UI（日本語）](Testnet-11-Operator-UI-JA)** — 現行の唯一の参加手順
-2. **[FAQ / トラブルシューティング](FAQ-Troubleshooting)** — 現行 CLI の確認方法
-3. **[モデルを追加する（日本語）](Adding-a-Model-JA)** — A16 等のクラス運用
-4. **[PALW はあなたの入力と出力をどこまで見るか](Privacy-What-PALW-Sees)** — プライバシー仕様
+1. [Quick Start](Quick-Start) — ビルド、ノード、Bond、Floor producer
+2. [Testnet-11 Operator UI](Testnet-11-Operator-UI-JA) — セットアップウィザードと dashboard
+3. [FAQ / Troubleshooting](FAQ-Troubleshooting) — よくある停止理由
+4. [Operations Notes](Operations-Notes) — ポート、サービス化、更新
+5. [PALW Participation](PALW-Participation-JA) — node / producer / verifier / validator の違い
+6. [Adding a Model](Adding-a-Model-JA) — A16 等のモデルクラス
+7. [Beacon and Attestation](Beacon-and-Attestation) — DNS-finality validator
+8. [Privacy: What PALW Sees](Privacy-What-PALW-Sees) — prompt と receipt
+9. [EVM Pruned Node](EVM-Pruned-Node) — EVM state retention
 
-## 重要リンク
+## 現行ネットワーク
 
-- リポジトリ: https://github.com/MISAKA-BTC/misakas
-- リリース（ビルド済みバイナリ）: https://github.com/MISAKA-BTC/misakas/releases
-- エクスプローラ: https://misakascan.com
-- Validator runbook: [docs/validator-runbook.md](https://github.com/MISAKA-BTC/misakas/blob/main/docs/validator-runbook.md)
+| 項目 | 値 |
+|---|---|
+| network | `testnet-11` |
+| relaunch | 5f |
+| consensus fingerprint | `ae1d61628da50c7becea62f0a8f08c8654d190c60b2e104df0010b121ba4d3d8` |
+| P2P | `26311` |
+| node gRPC | `26210` |
+| wRPC Borsh | `27210` |
+| wRPC JSON | `28210` |
+| dashboard | `127.0.0.1:8791` |
+| PALW cadence | 120 seconds per block |
 
-## 現在のPALWテストネット
+`--testnet` だけでは停止済みの testnet-10 を選ぶため、必ず `--netsuffix=11` または `--network testnet-11` を指定します。
 
-- **Testnet-11 Relaunch 5f** の採掘・Bond・Operator UI は [専用ページ](Testnet-11-Operator-UI-JA) を参照してください。
-- このWikiの旧 `testnet-21` ページは履歴資料です。current `main` の PALW 運用コマンドへ混ぜないでください。
+## 重要な区別
 
-## 過去ページについて
+- PALW producer Bond と DNS-finality stake Bond は別の registry、別の用途です。
+- Bond の UTXO が locked でも、registry に正式登録済みとは限りません。
+- `REGISTERED` と、選択クラスを継続生産できる十分な collateral は別です。
+- BASE-0/Floor はモデルファイル不要です。A16/QWEN36 は対応 artifact が必要です。
+- PALW verifier は panel seat で、現状は無報酬です。
+- testnet-10 / 21 / 200 と過去の Testnet-11 relaunch は履歴資料です。
 
-`Quick-Start`、`Operations-Notes`、`Beacon-and-Attestation`、`PALW-Participation-JA` の旧 testnet-21/10/200 コマンドは履歴資料です。現行環境では使用せず、必ず上記の Testnet-11 ページとリポジトリの `docs/` を参照してください。
+## 公式リンク
+
+- [Source](https://github.com/MISAKA-BTC/misakas)
+- [Testnet-11 mining runbook](https://github.com/MISAKA-BTC/misakas/blob/main/docs/testnet11-join-mining.md)
+- [Node operator guide](https://github.com/MISAKA-BTC/misakas/blob/main/docs/testnet11-node-operator.md)
+- [Explorer](https://misakascan.com/)
+- [Releases](https://github.com/MISAKA-BTC/misakas/releases)
