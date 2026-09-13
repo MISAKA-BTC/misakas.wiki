@@ -274,3 +274,6 @@ equivocation（二重署名）防止 DB。スラッシュ事故を避けるた�
 - 症状の前後ログ（panic/WARN/ERROR 抜粋）
 - `kaspad` の RSS、datadir サイズ、host RAM、WSL か否か
 - ウォレット/バリデーターなら接続ポートと残高/UTXO 数
+# 現行環境に関する注意
+
+以下は旧ネットワークの運用記録です。Testnet-11 Relaunch 5f の起動・Bond・採掘には使用せず、[Testnet-11 Operator UI](Testnet-11-Operator-UI-JA) を参照してください。

@@ -304,3 +304,6 @@ if candidate.bond_status != BondStatus::Active
 | canonical job | そのクラスが対価を計算される基準ジョブ `(prefill, decode)` |
 | share (‰) | そのクラスに割り当てられたブロック cadence の取り分 |
 | 床 (BASE-0) | モデル不要の liveness クラス。share の貯水池でもある |
+# 現行環境に関する注意
+
+クラス登録・producer の現行手順は current `main` の [Testnet-11 Operator UI](Testnet-11-Operator-UI-JA) とリポジトリの docs を正本としてください。本文中の過去 Relaunch 名、fingerprint、CLI オプションは現行値として再利用しないでください。

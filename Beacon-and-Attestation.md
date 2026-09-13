@@ -178,3 +178,6 @@ Environment=KASPA_VALIDATOR_HEARTBEAT_SECS=3
 - [Quick Start](Quick-Start) — ノード / validator の起動
 - [運用メモ](Operations-Notes) — メモリ調整・UTXO統合
 - [validator runbook](https://github.com/MISAKA-BTC/misakas/blob/main/docs/validator-runbook.md) — keygen → bond → run の正典
+# 現行環境に関する注意
+
+このページは旧ネットワークの attestation 記録です。現在の Testnet-11 の PALW producer 操作は [Testnet-11 Operator UI](Testnet-11-Operator-UI-JA) とリポジトリの docs を正本としてください。

@@ -289,3 +289,6 @@ WantedBy=multi-user.target
 ```
 
 実際の systemd unit では `ExecStart` を1行で記述してください。初回の legacy `206` 回収が済んだ後も、`--evm-storage-profile=compact` を維持することで継続 retention が有効なままになります。
+# 現行環境に関する注意
+
+これは旧 EVM / testnet-10 運用記録です。Testnet-11 Relaunch 5f の通常ノードや PALW producer には適用しません。

@@ -138,3 +138,6 @@ node全体の残量を無理に10GBへ合わせるため、consensus SSTを手�
 
 ### `kaspad` が OOM / WSL ごと落ちる / メモリ膨張
 → [運用メモ](Operations-Notes) の「メモリ調整」へ。`--ram-scale` と WSL メモリ増量で解決します。
+# 現行環境に関する注意
+
+このページの旧 testnet-21 / testnet-10 の数値・ポート・コマンドは履歴資料です。現行 Testnet-11 Relaunch 5f は [Testnet-11 Operator UI](Testnet-11-Operator-UI-JA) と [現行 runbook](https://github.com/MISAKA-BTC/misakas/blob/main/docs/testnet11-join-mining.md) を使用してください。

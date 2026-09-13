@@ -294,3 +294,6 @@ curl -s https://misakascan.com/mtp/v1/points/gh:<あなたのハンドル>
 | 参加ガイド（英語・正本） | [docs/testnet-participation.md](https://github.com/MISAKA-BTC/misakas/blob/main/docs/testnet-participation.md) |
 | PALW Receipt（英語・正本） | [docs/palw-llm-receipts.md](https://github.com/MISAKA-BTC/misakas/blob/main/docs/palw-llm-receipts.md) |
 | バリデータ運用手順 | [docs/validator-runbook.md](https://github.com/MISAKA-BTC/misakas/blob/main/docs/validator-runbook.md) |
+# 現行環境に関する注意
+
+このページには旧ネットワーク・旧 provider CLI の手順が含まれます。現在の Testnet-11 Relaunch 5f では、まず [Testnet-11 Operator UI](Testnet-11-Operator-UI-JA) の Bond status と mining setup を使用してください。矛盾する場合は current `main` の `--help` と `docs/` が正です。
