@@ -11,10 +11,11 @@
 3. [FAQ / Troubleshooting](FAQ-Troubleshooting) — よくある停止理由
 4. [Operations Notes](Operations-Notes) — ポート、サービス化、更新
 5. [PALW Participation](PALW-Participation-JA) — node / producer / verifier / validator の違い
-6. [Adding a Model](Adding-a-Model-JA) — A16 等のモデルクラス
-7. [Beacon and Attestation](Beacon-and-Attestation) — DNS-finality validator
-8. [Privacy: What PALW Sees](Privacy-What-PALW-Sees) — prompt と receipt
-9. [EVM Pruned Node](EVM-Pruned-Node) — EVM state retention
+6. [検証参加ガイド](Testnet-11-Verification-Participation-JA) — PALW verifier / panel のセットアップ、監視、停止
+7. [Adding a Model](Adding-a-Model-JA) — A16 等のモデルクラス
+8. [Beacon and Attestation](Beacon-and-Attestation) — DNS-finality validator
+9. [Privacy: What PALW Sees](Privacy-What-PALW-Sees) — prompt と receipt
+10. [EVM Pruned Node](EVM-Pruned-Node) — EVM state retention
 
 ## 現行ネットワーク
 
