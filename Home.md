@@ -10,10 +10,10 @@
 2. [Testnet-11 Operator UI](Testnet-11-Operator-UI-JA) — セットアップウィザードと dashboard
 3. [FAQ / Troubleshooting](FAQ-Troubleshooting) — よくある停止理由
 4. [Operations Notes](Operations-Notes) — ポート、サービス化、更新
-5. [PALW Participation](PALW-Participation-JA) — node / producer / verifier / validator の違い
+5. [PALW Participation](PALW-Participation-JA) — node / Producer / miner / Panel verifier
 6. [検証参加ガイド](Testnet-11-Verification-Participation-JA) — PALW verifier / panel のセットアップ、監視、停止
 7. [Adding a Model](Adding-a-Model-JA) — A16 等のモデルクラス
-8. [Beacon and Attestation](Beacon-and-Attestation) — DNS-finality validator
+8. [PALW の役割とネットワーク範囲](PALW-Roles-and-Network-Scope-JA) — 公開ロールと DNS の範囲
 9. [Privacy: What PALW Sees](Privacy-What-PALW-Sees) — prompt と receipt
 10. [EVM Pruned Node](EVM-Pruned-Node) — EVM state retention
 
@@ -31,16 +31,16 @@
 | dashboard | `127.0.0.1:8791` |
 | PALW cadence | 120 seconds per block |
 
-`--testnet` だけでは停止済みの testnet-10 を選ぶため、必ず `--netsuffix=11` または `--network testnet-11` を指定します。
+`--testnet` は現行の `testnet-11` を選びます。明示する場合は `--netsuffix=11` または
+`--network testnet-11` を使用します。
 
 ## 重要な区別
 
-- PALW producer Bond と DNS-finality stake Bond は別の registry、別の用途です。
+- PALW producer Bond と Panel verifier の Bond は別の用途です。
 - Bond の UTXO が locked でも、registry に正式登録済みとは限りません。
 - `REGISTERED` と、選択クラスを継続生産できる十分な collateral は別です。
 - BASE-0/Floor はモデルファイル不要です。A16/QWEN36 は対応 artifact が必要です。
 - PALW verifier は panel seat で、現状は無報酬です。
-- testnet-10 / 21 / 200 と過去の Testnet-11 relaunch は履歴資料です。
 
 ## 公式リンク
 

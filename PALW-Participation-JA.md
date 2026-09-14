@@ -1,13 +1,11 @@
 # PALW 参加手順（Testnet-11）
 
-PALW への参加には役割が四つあります。
+PALW への参加者ロールは2つです。
 
 | 役割 | モデル | Bond | 主なコマンド |
 |---|---|---|---|
-| full node | 不要 | 不要 | `kaspad --testnet --netsuffix=11` |
-| producer | Floor は不要、他 class は必要 | PALW Bond | `misaka mining setup` |
-| verifier / panel | 対象 class は必要 | capability を持つ PALW Bond | `misaka verifier setup` |
-| DNS validator | 不要 | stake Bond | `misaka validator setup` |
+| Producer / miner | Floor は不要、他 class は必要 | PALW Bond | `misaka mining setup` |
+| Panel verifier | 対象 class は必要 | capability を持つ PALW Bond | `misaka verifier setup` |
 
 ## Producer
 
@@ -37,7 +35,7 @@ misaka --network testnet-11 bond status --bond <txid>:<index>
 
 登録後の top-up はなく、同じ key は二つ目を登録できません。別 class を継続生産するために不足する場合は、新しい key と新しい Bond を使います。
 
-## Verifier
+## Panel verifier
 
 ```bash
 misaka --network testnet-11 verifier setup
@@ -45,7 +43,7 @@ misaka --network testnet-11 verifier start
 misaka --network testnet-11 verifier status
 ```
 
-verifier は panel に選ばれた claim を再実行・判定します。対象 class の artifact と capability が必要です。現状は無報酬です。
+Panel verifier は panel に選ばれた claim を再実行・判定します。対象 class の artifact と capability が必要です。現状は無報酬です。
 
 ## Free-prompt lane
 

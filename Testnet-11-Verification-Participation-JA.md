@@ -4,7 +4,7 @@
 
 検証席はブロックを採掘せず、現行ネットワークでは検証そのものに対する直接報酬はありません。一方で、claim を Final へ進めるための重要な役割です。
 
-対象は **current `main` / Testnet-11 Relaunch 5f** です。testnet-10、過去の relaunch、別の consensus fingerprint のノードは参加できません。
+対象は **current `main` / Testnet-11** です。別の network id や consensus fingerprint のノードは参加できません。
 
 ## 最短手順
 

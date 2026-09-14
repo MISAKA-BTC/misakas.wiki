@@ -43,7 +43,7 @@ Floor は artifact 不要です。`misaka mining setup --model floor` を使い�
 misaka --network testnet-11 doctor
 ```
 
-`--testnet` だけでは testnet-10 です。Testnet-11 は `--netsuffix=11` が必要です。DNS discovery が不安定なら `--addpeer=169.58.39.220:26311` を追加します。
+`--testnet` は Testnet-11 です。DNS discovery が不安定なら `--addpeer=169.58.39.220:26311` を追加します。
 
 ## hash miner が block を作らない
 

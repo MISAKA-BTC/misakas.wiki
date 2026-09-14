@@ -87,4 +87,3 @@ misaka --network testnet-11 dashboard --listen 127.0.0.1:8791
 - 既存登録済み key で `--palw-register-bond` を再実行しない。
 - Bond collateral と fee outpoint に同じ outpoint を使わない。
 - Floor に A16 artifact や `--palw-producer-class` を付けない。
-- testnet-21 のポートや datadir を流用しない。

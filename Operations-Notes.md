@@ -67,7 +67,7 @@ profile の拒否条件を手動フラグで回避しないでください。モ
 
 ## Keys and state
 
-- producer seed、validator seed、`signed-epoch-db` をバックアップする。
+- Producer / miner と Panel verifier の鍵・設定をバックアップする。
 - secret seed を CLI 引数やログに貼らない。
 - 同じ validator seed を二重起動しない。
 - `~/.misaka/mining.toml` と appdir の役割を混同しない。
