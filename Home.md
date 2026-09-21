@@ -11,7 +11,7 @@
 3. [FAQ / Troubleshooting](FAQ-Troubleshooting) — よくある停止理由
 4. [Operations Notes](Operations-Notes) — ポート、サービス化、更新
 5. [PALW Participation](PALW-Participation-JA) — node / Producer / miner / Panel verifier
-6. [検証参加ガイド](Testnet-11-Verification-Participation-JA) — PALW verifier / panel のセットアップ、監視、停止
+6. [検証参加ガイド](Testnet-11-Verification-Participation-JA) — PALW verifier / panel のセットアップ、S1/S2/S3 の起動、監視、停止
 7. [Adding a Model](Adding-a-Model-JA) — A16 等のモデルクラス
 8. [PALW の役割とネットワーク範囲](PALW-Roles-and-Network-Scope-JA) — 公開ロールと DNS の範囲
 9. [Privacy: What PALW Sees](Privacy-What-PALW-Sees) — prompt と receipt
@@ -41,6 +41,7 @@
 - `REGISTERED` と、選択クラスを継続生産できる十分な collateral は別です。
 - BASE-0/Floor はモデルファイル不要です。A16/QWEN36 は対応 artifact が必要です。
 - PALW verifier は panel seat で、現状は無報酬です。
+- S1 / S2 / S3 は別プロセスではない。同じ `verifier start` が DAA 7,200 / 8,600 / 8,700 で検証の仕方を切り替える。手順は [検証参加ガイド](Testnet-11-Verification-Participation-JA)。
 
 ## 公式リンク
 

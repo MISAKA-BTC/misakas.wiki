@@ -17,6 +17,8 @@ misaka --network testnet-11 mining start
 
 Testnet-11 の block producer は `kaspad --palw-produce` です。外部 hash miner は PALW attempt envelope を生成できません。
 
+S1（DAA 7,200）以降、producer は capture から決定論的 checkpoint `SC01` を公開します。checkpoint 用の別コマンドはありません。panel の partial 席はこの opening から自分の区間だけ resume するため、**producer も検証席と同じ世代のバイナリ** で起動し、receipt 期限まで capture を保持してください。
+
 ## Floor
 
 BASE-0/Floor は組み込みの決定論的整数クラスです。GPU と artifact download は不要です。class flag を省略した手動起動が Floor になります。
@@ -45,6 +47,16 @@ misaka --network testnet-11 verifier status
 
 Panel verifier は panel に選ばれた claim を再実行・判定します。対象 class の artifact と capability が必要です。現状は無報酬です。
 
+S1 / S2 / S3 は別プロセスではありません。上の3コマンドのまま起動し、チェーンの DAA が検証の仕方を切り替えます。`--s1` のようなフラグはありません。
+
+| 段階 | DAA | 起動 |
+|---|---:|---|
+| S1 区間 replay | 7,200 | 同じ `verifier start`。5席のうち1席が全区間、4席は重複しない1区間 |
+| S3 層サンプル | 8,600 | 同じ `verifier start` |
+| S2 optimistic | 8,700 | 同じ `verifier start` |
+
+起動・監視・停止の手順、ログの見方、よくある失敗は [検証参加ガイド](Testnet-11-Verification-Participation-JA) です。起動ログまたは `misaka doctor` の fence schedule に **7200, 8600, 8700** が含まれるビルドを使ってください。
+
 ## Free-prompt lane
 
 free-prompt はユーザーが必要とした inference の receipt を work にする別レーンです。gateway、worker、rail と producer/panel を組み合わせます。通常の Floor producer 初期設定には不要です。
@@ -55,6 +67,7 @@ ADR-0123 の未使用 class budget 解放ロジックは実装されています
 
 ## 正本
 
+- [検証参加ガイド](Testnet-11-Verification-Participation-JA)
 - [Mining runbook](https://github.com/MISAKA-BTC/misakas/blob/main/docs/testnet11-join-mining.md)
 - [Public class runbook](https://github.com/MISAKA-BTC/misakas/blob/main/docs/palw-public-testnet-classes-runbook.md)
 - [ADR index](https://github.com/MISAKA-BTC/misakas/tree/main/docs/adr)
