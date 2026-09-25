@@ -1,5 +1,9 @@
 # Testnet-11 Operator UI（ADR-0122）
 
+> [!WARNING]
+> **このページは旧ネットワーク testnet-11 向けの記録です。** 現行の公開テストネットは `testnet-12` です(2026-09-25/26 JST 公開、release commit `0e8ec984e`)。testnet-12 の手順は **[Testnet 12 Operator UI](Testnet-12-Operator-UI-JA)** を見てください。
+> 現行 `main` のビルドは testnet-11 に参加できません。testnet-11 を続ける場合は commit `1f98d3bf4` をビルドし、fingerprint `79b49c238c46b0d97ab9b46d79fd5f85f8b50da623921a53f0af361515d50640` を確認してください。このページの fingerprint、fence、公開エントリポイント(`169.58.39.220:26311`)は当時の値で、現在は正しくない場合があります。
+
 `misaka` は mining、Bond、work、reward、model、verifier、validator を同じ入口から扱います。対象は current `main` / Testnet-11 Relaunch 5f です。
 
 ## セットアップ

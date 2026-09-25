@@ -29,6 +29,6 @@ EVM state の保持方法は current `kaspad --help` と [flat backend runbook](
 
 `--evm-prune-legacy-206` はディスク上の legacy data を削除します。通常起動フラグとして常設せず、backup と rollback 手順を確認した一回の保守作業として実行します。
 
-## Testnet-11
+## testnet-12
 
-PALW node/producer の通常参加には EVM prune 設定は不要です。まず [Quick Start](Quick-Start) で同期し、EVM RPC/履歴を提供する運用者だけがこのページの移行を行います。
+testnet-12 の PALW node/producer の通常の参加には EVM prune 設定は不要です。まず [Quick Start](Quick-Start) で同期し、EVM RPC/履歴を提供する運用者だけがこのページの移行を行います。

@@ -1,73 +1,106 @@
-# PALW 参加手順（Testnet-11）
+# PALW 参加手順(testnet-12)
 
-PALW への参加者ロールは2つです。
+PALW の参加者のロールは 2 つです。
 
 | 役割 | モデル | Bond | 主なコマンド |
 |---|---|---|---|
-| Producer / miner | Floor は不要、他 class は必要 | PALW Bond | `misaka mining setup` |
-| Panel verifier | 対象 class は必要 | capability を持つ PALW Bond | `misaka verifier setup` |
+| Producer / miner | Floor は不要、8k class は必要 | PALW Bond(**13,000 MSK 以上**) | `misaka mining setup` |
+| Panel seat(verifier) | 検証する class のものが必要 | capability を宣言した PALW Bond(**130,000 MSK 以上**) | `misaka verifier setup` |
+
+**producer の node は panel seat の義務も常に実行します。** producer の bond で別に verifier を起動しないでください(1 つの bond は 1 つの process だけ)。seat だけを動かしたいときに `verifier` を使います。
 
 ## Producer
 
 ```bash
-misaka --network testnet-11 mining setup
-misaka --network testnet-11 mining start --print-command
-misaka --network testnet-11 mining start
+misaka --network testnet-12 mining setup
+misaka --network testnet-12 mining start --print-command
+misaka --network testnet-12 mining start
 ```
 
-Testnet-11 の block producer は `kaspad --palw-produce` です。外部 hash miner は PALW attempt envelope を生成できません。
+testnet-12 の block producer は `kaspad --palw-produce` です。外部の hash miner は PALW の attempt envelope を作れません。block は PALW ConsensusV2 が 120 秒ごとに作ります。
 
-S1（DAA 7,200）以降、producer は capture から決定論的 checkpoint `SC01` を公開します。checkpoint 用の別コマンドはありません。panel の partial 席はこの opening から自分の区間だけ resume するため、**producer も検証席と同じ世代のバイナリ** で起動し、receipt 期限まで capture を保持してください。
+- producer の node(`--palw-producer-key` と `--palw-producer-bond` を持つ node)は、panel seat の義務と execution lane の round block を常に実行します。`--palw-produce` で決まるのは、attempt claim も開くかどうかだけです。
+- S1 は DAA 0 から有効なので、producer は capture から決定論的な checkpoint `SC01` を公開します。checkpoint 用の別コマンドはありません。partial 席はこの opening から自分の区間だけを再開するので、**producer も検証席と同じ世代のバイナリ**で起動し、receipt の期限まで capture を持ち続けてください。
 
 ## Floor
 
-BASE-0/Floor は組み込みの決定論的整数クラスです。GPU と artifact download は不要です。class flag を省略した手動起動が Floor になります。
+BASE-0/Floor は組み込みの決定論的な整数 class で、常に `Active` です。GPU や artifact のダウンロードは要りません。class のフラグを省いて手動で起動すると Floor になります。
 
 ## Model class
 
-A16 や QWEN36 は chain が登録した class と完全一致する artifact が必要です。`misaka model list` と `misaka model status` で現在の class ID、status、share、budget、artifact を確認します。Wiki に書かれた古い class ID をコピーしないでください。
+testnet-12 の genesis にある model class は 2 つです。
+
+| model id | class id | 状態 |
+|---|---|---|
+| `Qwen/Qwen2.5-1.5B/graph-v7@8192`(8k) | `ebf44d0a…` | `Prefetching` から始まる。ready seat が 7 つ揃うと `Probation` に進む |
+| `Qwen/Qwen2.5-1.5B/graph-v7@2097152`(2M) | `74c67e63…` | **公開時点では規則で閉じている**(`ClassDeadlineUnmeasured`) |
+
+8k class には、chain が登録した root と一致する artifact(1,799,359,436 bytes、inventory root `88096dc1…`)と、3.5 GiB 以上の memory share が必要です。作り方は [参加手順 §6](https://github.com/MISAKA-BTC/misakas/blob/main/docs/testnet12-join-mining.md) を見てください。Qwen3.6 の hybrid 行は genesis に入っていません。
+
+class ID、状態、ready seat は、Wiki の値をコピーせずにチェーンで確認してください。
+
+```bash
+misaka --network testnet-12 model list
+misaka --network testnet-12 palw registry
+misaka --network testnet-12 model readiness <class-id>
+```
 
 ## Bond and exposure
 
-PALW Bond は単なる最低額ではなく、open claim の exposure ceiling を持ちます。CLI が class と現在の規則から必要 collateral を導出します。
+PALW Bond は、開いている claim の exposure の上限を持ちます。testnet-12 では、claim ごとに不正で得られる額の全額(escrow + weight)を bond に予約し、上限は `collateral × 500‰` です。floor claim 1 本の予約は約 3,200.95 MSK なので、同時に持てる floor claim は collateral 約 6,402 MSK ごとに 1 本です。
+
+| class | 同時 1 本あたりの collateral |
+|---|---|
+| Floor | 約 6,402 MSK |
+| 8k | 約 6,452 MSK |
+| 2M | 約 125,888 MSK |
 
 ```bash
-misaka --network testnet-11 bond status --bond <txid>:<index>
+misaka --network testnet-12 bond status --bond <txid>:<index>
 ```
 
-登録後の top-up はなく、同じ key は二つ目を登録できません。別 class を継続生産するために不足する場合は、新しい key と新しい Bond を使います。
+登録後に collateral を追加することはできず、同じ key で 2 つ目の bond は登録できません。容量が足りない場合は、新しい key と新しい Bond を使います。
 
-## Panel verifier
+## Panel seat
 
 ```bash
-misaka --network testnet-11 verifier setup
-misaka --network testnet-11 verifier start
-misaka --network testnet-11 verifier status
+misaka --network testnet-12 verifier setup
+misaka --network testnet-12 verifier start
+misaka --network testnet-12 verifier status
 ```
 
-Panel verifier は panel に選ばれた claim を再実行・判定します。対象 class の artifact と capability が必要です。現状は無報酬です。
+panel seat は、panel に選ばれた claim を再実行して判定します。検証する class の artifact と capability の宣言が必要です。seat の bond は 130,000 MSK 以上で、`Valid` 署名が取る lock を払える空き collateral が必要です。quorum と違う判定をした seat は課金されます。
 
-S1 / S2 / S3 は別プロセスではありません。上の3コマンドのまま起動し、チェーンの DAA が検証の仕方を切り替えます。`--s1` のようなフラグはありません。
+S1 / S2 / S3 は DAA 0 から有効で、別のプロセスやフラグはありません。上の 3 つのコマンドのまま動きます。手順、ログの見方、よくある失敗は [検証参加ガイド](Testnet-12-Verification-Participation-JA) にあります。
 
-| 段階 | DAA | 起動 |
-|---|---:|---|
-| S1 区間 replay | 7,200 | 同じ `verifier start`。5席のうち1席が全区間、4席は重複しない1区間 |
-| S3 層サンプル | 8,600 | 同じ `verifier start` |
-| S2 optimistic | 8,700 | 同じ `verifier start` |
+## 停止と課金
 
-起動・監視・停止の手順、ログの見方、よくある失敗は [検証参加ガイド](Testnet-11-Verification-Participation-JA) です。起動ログまたは `misaka doctor` の fence schedule に **7200, 8600, 8700** が含まれるビルドを使ってください。
+```bash
+misaka --network testnet-12 mining stop --drain
+```
+
+testnet-12 では、消えた producer は課金されます。`ProducerWithholding` の void と 2 回目の `ReceiptTimeout` は weight + escrow(floor claim 1 本で約 3,200.85 MSK)を没収します。`BindTimeout` と `NoCapablePanel` は課金されません。
+
+## 報酬
+
+Final になった claim の報酬は、すぐには払われず vesting 行に入り、行が成熟して動いたときに mint されます(ADR-0152)。
+
+```bash
+misaka --network testnet-12 rewards
+misaka --network testnet-12 palw vesting
+```
 
 ## Free-prompt lane
 
-free-prompt はユーザーが必要とした inference の receipt を work にする別レーンです。gateway、worker、rail と producer/panel を組み合わせます。通常の Floor producer 初期設定には不要です。
+free-prompt は、ユーザーが必要とした inference の receipt を work にする別のレーンです。gateway、worker、rail と producer/panel を組み合わせます。Floor producer の通常の初期設定には要りません。
 
 ## Epoch budget release
 
-ADR-0123 の未使用 class budget 解放ロジックは実装されていますが、`palw_epoch_budget_release` は shipped preset では `None` です。Testnet-11 で有効になったと説明してはいけません。activation は別の明示的なネットワーク判断です。
+ADR-0123 の、使われていない class budget を解放する規則(`palw_epoch_budget_release`)は、**testnet-12 では DAA 0 から有効**です。予算を使い切った class は、他の class が埋めていない epoch の枠を借ります。途中の epoch で登録された class は、次の境界まで予算が 0 です。testnet-11 では無効のままです。
 
 ## 正本
 
-- [検証参加ガイド](Testnet-11-Verification-Participation-JA)
-- [Mining runbook](https://github.com/MISAKA-BTC/misakas/blob/main/docs/testnet11-join-mining.md)
-- [Public class runbook](https://github.com/MISAKA-BTC/misakas/blob/main/docs/palw-public-testnet-classes-runbook.md)
+- [検証参加ガイド](Testnet-12-Verification-Participation-JA)
+- [Testnet-12 参加手順](https://github.com/MISAKA-BTC/misakas/blob/main/docs/testnet12-join-mining.md)
+- [testnet-12 公開ノート](https://github.com/MISAKA-BTC/misakas/blob/main/docs/t12-launch-2026-09-25.md)
 - [ADR index](https://github.com/MISAKA-BTC/misakas/tree/main/docs/adr)
